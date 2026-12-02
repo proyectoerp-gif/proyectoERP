@@ -1,3 +1,4 @@
+import {StorefrontAboutSection} from './StorefrontAboutSection';
 import {ProductArt} from './ProductArt';
 import {HeroWardrobe} from './HeroWardrobe';
 import {GarmentArt,type GarmentKind} from './GarmentArt';
@@ -188,10 +189,7 @@ export function DemoStorefront({base}:{base:string}){
           {!categories.length&&<a className="store-collection-placeholder" href="#catalogo">Explorar todos los artículos <span aria-hidden="true">↗</span></a>}
         </div>
       </section>
-      <section id="negocio" className="store-about store-container">
-        <div className="store-about-image"><img src="/store/fashion-flatlay.webp" alt="Inspiración de conjunto: camiseta a rayas, falda verde y zapatillas sobre madera clara" width="1100" height="1100" loading="lazy"/><small>Imagen de ambiente</small></div>
-        <div className="store-about-copy"><p className="store-eyebrow">EL UNIVERSO UP!</p><h2>Vestir también<br/>es <em>subir.</em></h2><p>Creemos en vestir con libertad. En la camisa que combina con todo, un denim que acompaña el día y esa textura que hace especial lo sencillo.</p><p>Up! ofrece ropa y accesorios para mujer, hombre y unisex. Explora el catálogo para consultar los productos, precios y detalles publicados.</p><button type="button" onClick={()=>ask()}>Conversa con Up! <span aria-hidden="true">↗</span></button></div>
-      </section>
+      <StorefrontAboutSection base={base} onAsk={()=>ask()}/>
       <section id="atencion" className="store-attention store-container" aria-labelledby="attention-title">
         <div><p className="store-eyebrow">UN POCO DE AYUDA, MUCHO ESTILO</p><h2 id="attention-title">¿Lo combinamos?</h2><p>Pregunta por una prenda, compara precios o calcula cuánto costaría tu selección. El asistente está para ayudarte.</p></div>
         <div className="store-attention-actions"><button type="button" className="store-primary" onClick={()=>ask()} aria-controls="store-chat" aria-expanded={showChat}>Abrir asistente <span aria-hidden="true">↗</span></button><small>Asistente automatizado · Sin atención en vivo</small></div>

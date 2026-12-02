@@ -1,4 +1,5 @@
 import {requestLimit} from '../../middleware/rateLimit.js';
+import {storefrontContentRoutes} from './storefrontContent.js';
 import {getProductModel} from '../productos/models/Product.js';
 import {Router, type Request} from 'express';
 import mongoose from 'mongoose';
@@ -31,6 +32,7 @@ function ownership(req:Request){
 export function createDemoSupportRoutes(){
   const router=Router();
   router.use((_req,_res,next)=>{if(env.ERP_ENVIRONMENT!=='demo')return next(fail(404,'Demo de atención no disponible.'));next();});
+  router.use('/storefront',storefrontContentRoutes());
   router.get('/info',(_req,res)=>res.set('Cache-Control','no-store').json({ok:true,data:{business:chatbotBusiness(demoBusiness),articles:demoArticles.map(({keywords,...article})=>article)}}));
   router.get('/conversations',authenticate,tenant,authorize('soporte.ver'),async(req,res,next)=>{try{
     if(req.tenant?.companyId!==demoScope.companyId||req.tenant?.branchId!==demoScope.branchId)throw fail(404,'Demo de atención no disponible.');

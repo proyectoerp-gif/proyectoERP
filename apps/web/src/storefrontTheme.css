@@ -54,6 +54,7 @@
 .storefront[data-mode=light] .store-widget-footnote { color:var(--store-muted); background:#f5f7fc; }
 .storefront[data-mode=light] .store-detail-close { color:#17213b; background:#e3eaff; }
 .storefront .store-theme-toggle { white-space:nowrap; }
+.storefront .store-about-copy > p { white-space:pre-line; }
 .storefront .up-runway-product { overflow:hidden; padding:36px 14px 14px; }
 .storefront .up-runway-product > span { max-width:calc(100% - 36px); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .storefront .up-runway-product .store-product-art { width:100%; height:100%; aspect-ratio:auto; border:0; background:transparent; }

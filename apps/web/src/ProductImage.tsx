@@ -22,12 +22,12 @@ export function ProductThumbnail({base,token,id,version,name}:{base:string;token
   return url?<img className="product-thumbnail" src={url} alt={name}/>:<span className="product-thumbnail product-thumbnail-empty" aria-label="Sin imagen">Sin imagen</span>;
 }
 
-async function prepareImage(file:File):Promise<string>{
+async function prepareImage(file:File,maxDimension=640):Promise<string>{
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)throw new Error('Usa JPEG, PNG o WebP de hasta 5 MB.');
   const bitmap=await createImageBitmap(file,{imageOrientation:'from-image'});
   try{
     if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>12_000_000)throw new Error('La imagen supera 12 megapíxeles. Usa una versión más pequeña.');
-    const ratio=Math.min(1,640/Math.max(bitmap.width,bitmap.height));
+    const ratio=Math.min(1,maxDimension/Math.max(bitmap.width,bitmap.height));
     const canvas=document.createElement('canvas');
     canvas.width=Math.max(1,Math.round(bitmap.width*ratio));
     canvas.height=Math.max(1,Math.round(bitmap.height*ratio));
@@ -42,7 +42,7 @@ async function prepareImage(file:File):Promise<string>{
   }finally{bitmap.close();}
 }
 
-export function ProductImageInput({value,onChange,onBusy,disabled=false}:{value:string|null;onChange:(value:string|null)=>void;onBusy:(busy:boolean)=>void;disabled?:boolean}){
+export function ProductImageInput({value,onChange,onBusy,disabled=false,label='Imagen del producto',maxDimension=640}:{label?:string;maxDimension?:number;value:string|null;onChange:(value:string|null)=>void;onBusy:(busy:boolean)=>void;disabled?:boolean}){
   const id=useId(),generation=useRef(0),input=useRef<HTMLInputElement>(null);
   const [error,setError]=useState(''),[busy,setBusy]=useState(false);
   useEffect(()=>()=>{generation.current++;},[]);
@@ -52,7 +52,7 @@ export function ProductImageInput({value,onChange,onBusy,disabled=false}:{value:
     if(!file)return;
     setBusy(true);onBusy(true);
     try{
-      const data=await prepareImage(file);
+      const data=await prepareImage(file,maxDimension);
       if(current===generation.current)onChange(data);
     }catch(cause){
       if(current===generation.current)setError(cause instanceof Error?cause.message:'No se pudo leer la imagen.');
@@ -61,7 +61,7 @@ export function ProductImageInput({value,onChange,onBusy,disabled=false}:{value:
     }
   }
   return <div className="product-image-field" data-operation-pending={busy} aria-busy={busy}>
-    <label htmlFor={id}>Imagen del producto</label>
+    <label htmlFor={id}>{label}</label>
     <p id={id+'-help'}>JPEG, PNG o WebP · Hasta 5 MB y 12 megapíxeles. Se optimiza automáticamente.</p>
     <input ref={input} id={id} type="file" accept="image/jpeg,image/png,image/webp" disabled={disabled||busy}
       aria-describedby={id+'-help'} onChange={event=>void select(event.target.files?.[0])}/>

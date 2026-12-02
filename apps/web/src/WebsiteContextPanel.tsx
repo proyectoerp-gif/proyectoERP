@@ -1,6 +1,8 @@
 import './websiteContext.css';
+import {lazy,Suspense} from 'react';
+const StorefrontContentEditor=lazy(()=>import('./StorefrontContentEditor'));
 
-export function WebsiteContextPanel(){
+export function WebsiteContextPanel({base,token,canEdit=false}:{base?:string;token?:string;canEdit?:boolean}){
   return <section className="panel website-context" aria-labelledby="website-context-title">
     <div className="website-context-heading">
       <div><span className="eyebrow">CONTEXTO COMERCIAL</span><h2 id="website-context-title">Up! · Información del sitio web</h2>
@@ -13,5 +15,6 @@ export function WebsiteContextPanel(){
       <article><h3>Alcance de la atención web</h3><p>El asistente responde preguntas sobre productos y precios, suma artículos y compara precios del catálogo.</p><p>La página no procesa compras, pagos ni reservas. El asistente no consulta pedidos personales ni inventario por talla.</p></article>
     </div>
     <details className="website-context-unpublished"><summary>Información que el sitio no publica</summary><p>Horario y dirección, formas de pago, envíos y plazos, recogida en tienda, cambios, devoluciones, garantías y facturación. El asistente debe derivar estas preguntas al equipo en vez de asumir una política.</p></details>
+    {canEdit&&base&&token&&<details className="website-editor-disclosure"><summary>Cambiar foto y leyendas de la tienda</summary><Suspense fallback={<p role="status">Cargando editor…</p>}><StorefrontContentEditor base={base} token={token}/></Suspense></details>}
   </section>;
 }
