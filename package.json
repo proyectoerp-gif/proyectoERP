@@ -12,7 +12,10 @@
     "body-parser": "1.20.9",
     "postcss": "8.5.30",
     "minimatch": "^11.0.1",
-    "glob@>=9.0.0": "^14.0.2"
+    "glob@>=9.0.0": "^15.0.0",
+    "@expo/cli": {
+      "tar": "8.0.2"
+    }
   },
   "version": "0.1.0",
   "packageManager": "npm@10.9.8",
@@ -26,8 +29,8 @@
     "shared"
   ],
   "scripts": {
-    "postinstall": "node scripts/legacy-glob-compat.cjs && node scripts/metro-image-size-compat.cjs",
-    "test:dependency-security": "node --test scripts/dependency-security.test.cjs scripts/legacy-glob-compat.test.cjs",
+    "postinstall": "node scripts/legacy-glob-compat.cjs && node scripts/metro-image-size-compat.cjs && node scripts/expo-tar-compat.cjs",
+    "test:dependency-security": "node --test scripts/dependency-security.test.cjs scripts/legacy-glob-compat.test.cjs scripts/expo-tar-compat.test.cjs",
     "setup": "node -e \"const fs=require('fs'); if(!fs.existsSync('.env')) console.warn('Falta .env. Copia la plantilla .env.example y completa los valores reales antes de arrancar el ERP.'); else console.log('Entorno listo para ERP Universal Modular.');\"",
     "dev:web": "npm --workspace apps/web run dev",
     "dev:mobile": "npm --workspace apps/mobile run start",
