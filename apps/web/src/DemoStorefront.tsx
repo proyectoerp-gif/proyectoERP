@@ -46,6 +46,13 @@ function CollectionArt({name}:{name:string}){
   return <GarmentArt kind={kind} color={/denim/i.test(name)?'#7c91a1':'#b7ac98'}/>;
 }
 
+function CollectionCover({category,base}:{category:PublicCategory;base:string}){
+  const [failed,setFailed]=useState(false);
+  const cover=category.cover;
+  useEffect(()=>setFailed(false),[cover?.productId,cover?.imageVersion]);
+  return cover&&!failed?<img className="store-collection-photo" src={base+'/demo-support/catalog/'+cover.productId+'/image?v='+encodeURIComponent(cover.imageVersion)} alt={cover.name} width="320" height="320" loading="lazy" decoding="async" onError={()=>setFailed(true)}/>:<CollectionArt name={category.name}/>;
+}
+
 export function DemoStorefront({base}:{base:string}){
   const [mode,setMode]=useState<'light'|'dark'>(()=>{try{return localStorage.getItem('up-store-theme')==='dark'?'dark':'light';}catch{return 'light';}});
   useEffect(()=>{try{localStorage.setItem('up-store-theme',mode);}catch{/* Appearance remains available for this visit. */}const meta=document.querySelector('meta[name="theme-color"]');meta?.setAttribute('content',mode==='light'?'#ffffff':'#000000');},[mode]);
@@ -68,6 +75,18 @@ export function DemoStorefront({base}:{base:string}){
   const catalogTitle=useRef<HTMLHeadingElement>(null);
   const cursor=cursors[cursors.length-1];
   const activeFilters=Boolean(applied||filters.category||filters.minPrice||filters.maxPrice||filters.audience||filters.size||filters.color||savedOnly);
+
+  useEffect(()=>{
+    let busy=false,disposed=false;let controller:AbortController|undefined;
+    const refresh=async()=>{
+      if(disposed||busy||document.visibilityState==='hidden')return;
+      busy=true;controller=new AbortController();const timeout=window.setTimeout(()=>controller?.abort(),10000);
+      try{const data=await loadPublicCatalog(base,'','',controller.signal);if(!disposed&&data.categories)setCategories(data.categories);}catch{/* Keep the last confirmed category photos. */}finally{window.clearTimeout(timeout);busy=false;}
+    };
+    const interval=window.setInterval(()=>void refresh(),60000),resume=()=>void refresh();
+    document.addEventListener('visibilitychange',resume);
+    return()=>{disposed=true;controller?.abort();window.clearInterval(interval);document.removeEventListener('visibilitychange',resume);};
+  },[base]);
 
   useEffect(()=>{
     const previous=document.title;
@@ -184,7 +203,7 @@ export function DemoStorefront({base}:{base:string}){
         <div className="store-section-heading"><div><p className="store-eyebrow">EXPLORA A TU MANERA</p><h2 id="collections-title">Una categoría. Mil posibilidades.</h2></div><a href="#catalogo">Ver todo <span aria-hidden="true">↗</span></a></div>
         <div className="store-collection-grid">
           {categories.slice(0,6).map((item,index)=><button type="button" key={item.id} className={'store-collection collection-'+index} onClick={()=>chooseCollection(item.id)}>
-            <div><CollectionArt name={item.name}/></div><span><span>{item.name}</span><span aria-hidden="true">↗</span></span>
+            <div><CollectionCover category={item} base={base}/></div><span><span>{item.name}</span><span aria-hidden="true">↗</span></span>
           </button>)}
           {!categories.length&&<a className="store-collection-placeholder" href="#catalogo">Explorar todos los artículos <span aria-hidden="true">↗</span></a>}
         </div>

@@ -1,0 +1,27 @@
+import {beforeAll,afterAll,it,expect} from 'vitest';
+import mongoose from 'mongoose';
+import {randomUUID} from 'node:crypto';
+import {publicDemoCatalog} from '../src/modules/demoSupport/catalog.js';
+import {demoScope} from '../src/modules/demoSupport/knowledge.js';
+import {getProductModel} from '../src/modules/productos/models/Product.js';
+import {getCategoryModel} from '../src/modules/productos/models/Category.js';
+const database='codex_covers_'+randomUUID().replaceAll('-','');
+let owned=false;
+beforeAll(async()=>{const uri=process.env.STOCK_TEST_MONGODB_URI;if(!uri||!/^mongodb:\/\/(?:127\.0\.0\.1|localhost):\d+\/?(?:\?[^\s]*)?$/.test(uri))throw new Error('Isolated localhost replica required');await mongoose.connect(uri,{dbName:database});owned=mongoose.connection.db?.databaseName===database;});
+afterAll(async()=>{if(owned&&mongoose.connection.db?.databaseName===database)await mongoose.connection.dropDatabase();await mongoose.disconnect();});
+it('selects an active photo from its own category, independent of filters, and updates after retirement or photo removal',async()=>{
+  const companyId=demoScope.companyId;
+  const [category,empty,retired]=await getCategoryModel().create([{companyId,name:'Shirts',code:'SH'},{companyId,name:'Empty',code:'EM'},{companyId,name:'Retired',code:'RE',status:'INACTIVE'}]);
+  const make=(sku:string,extra:object={})=>({companyId,categoryId:String(category._id),name:sku,sku,price:10,imageVersion:randomUUID(),imageData:'data:image/jpeg;base64,local-test',...extra});
+  const [older,newer]=await getProductModel().create([make('OLDER'),make('NEWER')]);
+  await getProductModel().create([make('NO-PHOTO',{imageData:undefined}),make('INACTIVE',{status:'INACTIVE'}),make('FOREIGN',{companyId:'foreign'}),make('RETIRED-CATEGORY',{categoryId:String(retired._id)})]);
+  const categories=(await publicDemoCatalog({search:'no matching products',category:String(empty._id)})).categories;
+  expect(categories.find(row=>row.id===String(category._id))?.cover).toEqual({productId:String(newer._id),name:'NEWER',imageVersion:newer.imageVersion});
+  expect(categories.find(row=>row.id===String(empty._id))?.cover).toBeUndefined();
+  expect(categories.some(row=>row.id===String(retired._id))).toBe(false);
+  expect(JSON.stringify(categories)).not.toMatch(/imageData|local-test|foreign/);
+  await getProductModel().updateOne({_id:newer._id},{$set:{status:'INACTIVE'}});
+  expect((await publicDemoCatalog({})).categories.find(row=>row.id===String(category._id))?.cover?.productId).toBe(String(older._id));
+  await getProductModel().updateOne({_id:older._id},{$unset:{imageData:1,imageVersion:1}});
+  expect((await publicDemoCatalog({})).categories.find(row=>row.id===String(category._id))?.cover).toBeUndefined();
+});

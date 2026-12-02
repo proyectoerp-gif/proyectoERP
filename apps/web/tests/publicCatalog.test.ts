@@ -3,6 +3,18 @@ import assert from 'node:assert/strict';
 import {loadPublicCatalog} from '../src/publicCatalogApi';
 
 const row={id:'111111111111111111111111',name:'Libreta',sku:'LIB-01',price:120.5,category:'Oficina'};
+
+test('category covers preserve only validated product photo references',async()=>{
+ const previous=globalThis.fetch,cover={productId:row.id,name:row.name,imageVersion:'11111111-1111-4111-8111-111111111111'},category={id:'333333333333333333333333',name:'Oficina',cover};
+ try{
+  globalThis.fetch=async()=>Response.json({ok:true,data:{items:[],nextCursor:null,currency:'MXN',categories:[{...category,cover:{...cover,imageData:'private'}}]}});
+  assert.deepEqual((await loadPublicCatalog('https://example.test','','',new AbortController().signal)).categories,[category]);
+  for(const invalid of [{...cover,productId:'https://foreign.test'},{...cover,imageVersion:'bad'},{...cover,name:''}]){
+   globalThis.fetch=async()=>Response.json({ok:true,data:{items:[],nextCursor:null,currency:'MXN',categories:[{...category,cover:invalid}]}});
+   await assert.rejects(()=>loadPublicCatalog('https://example.test','','',new AbortController().signal));
+  }
+ }finally{globalThis.fetch=previous;}
+});
 test('public catalog sends only literal search and cursor without staff credentials',async()=>{
   const previous=globalThis.fetch;
   try{

@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import type mongoose from 'mongoose';
 import {AppError} from '../../errors/AppError.js';
 import {catalogFilter} from '../../core/catalogPagination.js';
 import {getProductModel} from '../productos/models/Product.js';
@@ -51,7 +52,14 @@ export async function publicDemoCatalog(query:unknown){
   const categories=await getCategoryModel().find({companyId:demoScope.companyId,_id:{$in:ids},status:'ACTIVE'}).select('_id name').lean().exec();
   const names=new Map(categories.map(row=>[String(row._id),row.name]));
   const availableCategories=await getCategoryModel().find({companyId:demoScope.companyId,status:'ACTIVE'}).select('_id name').sort({name:1}).limit(100).lean().exec();
-  return {items:selected.map(row=>({id:String(row._id),name:row.name,sku:row.sku,price:row.price,category:names.get(row.categoryId)??'Otros artículos',...(row.imageVersion?{imageVersion:row.imageVersion}:{}),...(row.apparel?{apparel:row.apparel}:{})})),nextCursor:rows.length>limit?(data.sort==='recent'?String(selected[selected.length-1]._id):Buffer.from(JSON.stringify({id:String(selected[selected.length-1]._id),price:selected[selected.length-1].price,sort:data.sort})).toString('base64url')):null,currency:'MXN' as const,categories:availableCategories.map(row=>({id:String(row._id),name:row.name}))};
+  const covers=await getProductModel().aggregate<{_id:string;productId:mongoose.Types.ObjectId;name:string;imageVersion:string}>([
+    {$match:{companyId:demoScope.companyId,status:'ACTIVE',categoryId:{$in:availableCategories.map(row=>String(row._id))},imageVersion:{$regex:/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i},imageData:{$type:'string',$ne:''}}},
+    {$project:{_id:1,categoryId:1,name:1,imageVersion:1}},
+    {$sort:{_id:-1}},
+    {$group:{_id:'$categoryId',productId:{$first:'$_id'},name:{$first:'$name'},imageVersion:{$first:'$imageVersion'}}}
+  ]).exec();
+  const coverByCategory=new Map(covers.map(row=>[row._id,{productId:String(row.productId),name:row.name,imageVersion:row.imageVersion}]));
+  return {items:selected.map(row=>({id:String(row._id),name:row.name,sku:row.sku,price:row.price,category:names.get(row.categoryId)??'Otros artículos',...(row.imageVersion?{imageVersion:row.imageVersion}:{}),...(row.apparel?{apparel:row.apparel}:{})})),nextCursor:rows.length>limit?(data.sort==='recent'?String(selected[selected.length-1]._id):Buffer.from(JSON.stringify({id:String(selected[selected.length-1]._id),price:selected[selected.length-1].price,sort:data.sort})).toString('base64url')):null,currency:'MXN' as const,categories:availableCategories.map(row=>({id:String(row._id),name:row.name,...(coverByCategory.has(String(row._id))?{cover:coverByCategory.get(String(row._id))}:{})}))};
 }
 
 function invalidCursor(){return new AppError({code:'VALIDATION_ERROR',statusCode:400,message:'Invalid catalog cursor',friendlyMessage:'Vuelve a la primera página del catálogo.'});}
