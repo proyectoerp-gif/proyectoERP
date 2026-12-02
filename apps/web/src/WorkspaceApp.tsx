@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, lazy, Suspense, type FormEvent } from 'react';
+import {readWorkspaceSession,saveWorkspaceSession,restoreWorkspaceSession,sessionExpiry,type WorkspaceSession} from './workspaceSession';
 import {AccountSecurity} from './AccountSecurity';
 import {ExportIdentityContext} from './ExportIdentity';
 import './workspace.css';
@@ -86,7 +87,31 @@ export default function App() {
   const environment=useDeploymentEnvironment(apiBaseUrl);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [theme, setTheme] = useState<Theme>(loadTheme);
-  const [session, setSession] = useState<{ token: string; user: SessionUser } | null>(null);
+  const [session, updateSession] = useState<WorkspaceSession|null>(null);
+  const [restoring,setRestoring]=useState(true);
+  const [restoreError,setRestoreError]=useState('');
+  const [restoreAttempt,setRestoreAttempt]=useState(0);
+  function setSession(value:WorkspaceSession|null){saveWorkspaceSession(sessionStorage,apiBaseUrl,value);updateSession(value);}
+  useEffect(()=>{
+    const saved=readWorkspaceSession(sessionStorage,apiBaseUrl);
+    if(!saved){setRestoring(false);return;}
+    let active=true;
+    const controller=new AbortController(),timeout=window.setTimeout(()=>controller.abort(),20000);
+    setRestoring(true);setRestoreError('');
+    void restoreWorkspaceSession(apiBaseUrl,saved,controller.signal).then(value=>{
+      if(!active)return;
+      saveWorkspaceSession(sessionStorage,apiBaseUrl,value);updateSession(value);
+      if(value)setPage(visibleNavigation(value.user.permissions)[0]?.pages[0]??'dashboard');
+      setRestoring(false);
+    }).catch(()=>{if(active){setRestoreError('No se pudo verificar la sesión. Revisa tu conexión e inténtalo de nuevo.');setRestoring(false);}}).finally(()=>window.clearTimeout(timeout));
+    return()=>{active=false;controller.abort();window.clearTimeout(timeout);};
+  },[restoreAttempt]);
+  useEffect(()=>{
+    if(!session)return;
+    const remaining=sessionExpiry(session.token)-Date.now();
+    const timeout=window.setTimeout(()=>{saveWorkspaceSession(sessionStorage,apiBaseUrl,null);updateSession(null);setError('Tu sesión ha expirado. Inicia sesión de nuevo.');},Math.max(0,Math.min(remaining,2147483647)));
+    return()=>window.clearTimeout(timeout);
+  },[session]);
   const [page, setPage] = useState<Page>('dashboard');
   const [tenantLabels, setTenantLabels] = useState<TenantLabels>({});
   const [email, setEmail] = useState('');
@@ -170,6 +195,7 @@ export default function App() {
   const dashboardSummary=session?.user.permissions.includes('dashboard.ver')?<SummaryPanel key={page+session.user.id} apiUrl={apiBaseUrl} token={session.token} companyId={session.user.companyId} branchId={session.user.branchId} report={page==='reports'}/>:null;
   const themeStyle = { '--accent': theme.accent, '--accent-ink': accentForeground(theme.accent), '--font-ui': fontStacks[theme.font] } as React.CSSProperties;
 
+  if(restoring||restoreError)return <main className="auth-layout"><section><h1>Acceso al ERP</h1>{restoring?<p role="status">Verificando tu sesión…</p>:<><p role="alert">{restoreError}</p><button onClick={()=>setRestoreAttempt(value=>value+1)}>Reintentar</button><button onClick={()=>{setSession(null);setRestoreError('');}}>Volver al inicio de sesión</button></>}</section></main>;
   return (
     <ExportIdentityContext.Provider value={{companyId:session?.user.companyId,branchId:session?.user.branchId,companyName:tenantLabels.company,branchName:tenantLabels.branch}}><AdminPresentationContext.Provider value={admin}><div className={"app-shell"+(admin?" admin-workspace":"")} data-mode={theme.mode} style={themeStyle}>
       <a href="#main-content" className="skip-link">Ir al contenido principal</a>
