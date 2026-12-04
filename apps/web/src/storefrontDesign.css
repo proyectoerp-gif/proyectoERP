@@ -1,0 +1,29 @@
+/* Compact is the default; the ERP can opt back into the spacious layout. */
+.storefront[data-density=compact] .store-promises { padding-block:16px; gap:20px; }
+.storefront[data-density=compact] .store-promises > div { gap:12px; }
+.storefront[data-density=compact] .store-catalog { padding-top:26px; padding-bottom:24px; }
+.storefront[data-density=compact] .store-catalog .store-section-heading { margin-bottom:16px; gap:20px; }
+.storefront[data-density=compact] .store-catalog h2 { font-size:clamp(28px,3vw,42px); line-height:1.15; overflow-wrap:anywhere; }
+.storefront[data-density=compact] .store-catalog .store-eyebrow { margin-bottom:8px; }
+.storefront[data-density=compact] .store-catalog .store-section-heading > p { max-width:280px; margin:0; }
+.storefront[data-density=compact] .store-catalog-toolbar { padding:12px; gap:12px; }
+.storefront[data-density=compact] .store-search-field { max-width:none; min-width:0; flex:1 1 240px; }
+.storefront[data-density=compact] .store-search-field input { min-width:0; }
+.storefront[data-density=compact] .store-catalog-feedback { min-height:0; padding-block:12px; }
+.storefront[data-density=compact] .store-collections { padding-block:32px; }
+.storefront[data-density=compact] .store-section-heading h2 { overflow-wrap:anywhere; }
+.storefront[data-title-font=modern] :is(h1,h2,.store-hero h1 em,.store-about h2 em) { font-family:inherit; font-style:normal; letter-spacing:-.035em; }
+.storefront[data-palette=ocean] { --website-button:#006b62; --website-bright:#69ead4; }
+.storefront[data-palette=sunset] { --website-button:#a53f00; --website-bright:#ffbc8c; }
+.storefront:not([data-palette=up])[data-mode=light] { --store-accent:var(--website-button); }
+.storefront:not([data-palette=up])[data-mode=dark] { --store-accent:var(--website-bright); }
+.storefront:not([data-palette=up]) :is(.store-search-field button,.store-hero .store-primary,.store-detail-copy .store-primary,.store-filter-content .store-primary,.store-product-consult) { background:var(--website-button); border-color:var(--website-button); color:#fff; }
+.storefront:not([data-palette=up]) :is(.store-hero h1 em,.store-about h2 em,.store-nav-chat,.store-nav-links button[aria-pressed=true],.store-footer-endmark) { color:var(--store-accent); }
+.storefront:not([data-palette=up]) .store-nav-links button[aria-pressed=true] { border-color:var(--store-accent); }
+@media(max-width:650px) {
+  .storefront[data-density=compact] .store-promises { padding-block:12px; gap:12px; }
+  .storefront[data-density=compact] .store-catalog { padding-top:20px; }
+  .storefront[data-density=compact] .store-catalog .store-section-heading { align-items:flex-start; gap:10px; }
+  .storefront[data-density=compact] .store-catalog .store-section-heading > p { max-width:none; }
+  .storefront[data-density=compact] .store-search-field { flex:1 1 160px; }
+}

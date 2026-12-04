@@ -1,3 +1,4 @@
+import {useStorefrontContent} from './useStorefrontContent';
 import {StorefrontAboutSection} from './StorefrontAboutSection';
 import {ProductArt} from './ProductArt';
 import {HeroWardrobe} from './HeroWardrobe';
@@ -8,6 +9,7 @@ import {loadPublicCatalog,type PublicCatalog,type PublicProduct,type PublicCateg
 import './storefront.css';
 import './storefrontStudio.css';
 import './storefrontTheme.css';
+import './storefrontDesign.css';
 import {StoreIcon} from './StoreIcon';
 import {UpLogo} from './UpLogo';
 
@@ -54,6 +56,7 @@ function CollectionCover({category,base}:{category:PublicCategory;base:string}){
 }
 
 export function DemoStorefront({base}:{base:string}){
+  const siteContent=useStorefrontContent(base),design=siteContent.design;
   const [mode,setMode]=useState<'light'|'dark'>(()=>{try{return localStorage.getItem('up-store-theme')==='dark'?'dark':'light';}catch{return 'light';}});
   useEffect(()=>{try{localStorage.setItem('up-store-theme',mode);}catch{/* Appearance remains available for this visit. */}const meta=document.querySelector('meta[name="theme-color"]');meta?.setAttribute('content',mode==='light'?'#ffffff':'#000000');},[mode]);
   const [page,setPage]=useState<PublicCatalog>();
@@ -148,7 +151,7 @@ export function DemoStorefront({base}:{base:string}){
       productId:product.id,request:Date.now(),
     }:undefined);
   }
-  return <div className="storefront" data-mode={mode}>
+  return <div className="storefront" data-mode={mode} data-density={design.density} data-palette={design.palette} data-title-font={design.font}>
     <a className="store-skip" href="#catalogo">Ir al catálogo</a>
     <div className="store-demo-notice"><span>UP! · ESTUDIO EN MOVIMIENTO</span><span>Colección Up! / MXN</span></div>
     <header className="store-header store-container">
@@ -156,18 +159,18 @@ export function DemoStorefront({base}:{base:string}){
       <a href="/tienda" className="store-brand" aria-label="Up!, inicio"><UpLogo/><span>MODA EN MOVIMIENTO</span></a>
       <div className="store-header-actions"><button type="button" className="store-theme-toggle" aria-label={mode==='dark'?'Activar modo claro':'Activar modo oscuro'} onClick={()=>setMode(value=>value==='dark'?'light':'dark')}><span aria-hidden="true">{mode==='dark'?'☀':'☾'}</span>{mode==='dark'?'Claro':'Oscuro'}</button><button type="button" className="store-search-trigger" aria-label="Buscar prendas" onClick={()=>{document.getElementById('catalogo')?.scrollIntoView({behavior:scrollBehavior()});document.getElementById('store-search')?.focus({preventScroll:true});}}><StoreIcon name="search"/><span>Buscar</span></button><button type="button" className="fashion-saved-toggle" aria-label={`Favoritos (${favorites.length})`} aria-pressed={savedOnly} onClick={()=>{setSavedOnly(value=>!value);setCursors(['']);document.getElementById('catalogo')?.scrollIntoView({behavior:scrollBehavior()});}}><StoreIcon name="heart"/><span>Favoritos</span><b>{favorites.length}</b></button></div>
     </header>
-    <nav className="store-category-nav" aria-label="Navegación de la tienda"><div className="store-container"><div className="store-nav-links"><button type="button" aria-pressed={!audience&&!savedOnly&&!category} onClick={()=>{resetFilters();document.getElementById('catalogo')?.scrollIntoView({behavior:scrollBehavior()});}}>Ver todo</button>{['Mujer','Hombre','Unisex'].map(value=><button key={value} type="button" aria-pressed={audience===value} onClick={()=>chooseAudience(value)}>{value}</button>)}<a href="#colecciones">Colecciones</a></div><button type="button" className="store-nav-chat" onClick={()=>ask()}><StoreIcon name="spark"/><span>Tu asistente de estilo</span></button></div></nav>
+    <nav className="store-category-nav" aria-label="Navegación de la tienda"><div className="store-container"><div className="store-nav-links"><button type="button" aria-pressed={!audience&&!savedOnly&&!category} onClick={()=>{resetFilters();document.getElementById('catalogo')?.scrollIntoView({behavior:scrollBehavior()});}}>Ver todo</button>{['Mujer','Hombre','Unisex'].map(value=><button key={value} type="button" aria-pressed={audience===value} onClick={()=>chooseAudience(value)}>{value}</button>)}{design.showCollections&&<a href="#colecciones">Colecciones</a>}</div><button type="button" className="store-nav-chat" onClick={()=>ask()}><StoreIcon name="spark"/><span>Tu asistente de estilo</span></button></div></nav>
     <main>
-      <section className="store-hero" aria-labelledby="store-title">
+      {design.showHero&&<section className="store-hero" aria-labelledby="store-title">
         <HeroWardrobe base={base}/>
-        <div className="store-hero-copy"><p className="store-eyebrow"><span/> COLECCIÓN UP! 01 / SIN PAUSA</p><h1 id="store-title"><span>Vive el</span><br/><em>momento.</em></h1><p>Prendas que se mueven contigo. Encuentra un look y llévalo más arriba.</p><div className="store-hero-actions"><a className="store-primary" href="#catalogo">Explora la colección <StoreIcon name="arrow"/></a><a className="store-hero-secondary" href="#negocio">Conoce Up!</a></div><span className="store-hero-edition">MUJER <i/> HOMBRE <i/> UNISEX</span></div>
+        <div className="store-hero-copy"><p className="store-eyebrow"><span/> {design.heroEyebrow}</p><h1 id="store-title"><span>{design.heroTitle}</span><br/><em>{design.heroAccent}</em></h1><p>{design.heroText}</p><div className="store-hero-actions"><a className="store-primary" href="#catalogo">{design.heroButton} <StoreIcon name="arrow"/></a><a className="store-hero-secondary" href={design.showAbout?"#negocio":"#catalogo"}>{design.heroSecondary}</a></div><span className="store-hero-edition">MUJER <i/> HOMBRE <i/> UNISEX</span></div>
         <div className="store-hero-stamp" aria-hidden="true">UP!<span>EST. UP! / MX</span></div><span className="store-hero-caption">NO ES UNA IMAGEN. ES ENERGÍA.</span>
-      </section>
-      <div className="store-promises store-container"><div><span>01</span><p>Encuentra tu forma<small>Ropa y accesorios para tu día a día.</small></p></div><div><span>02</span><p>Hazlo a tu ritmo<small>Guarda lo que te gusta en favoritos.</small></p></div><div><span>03</span><p>Hablemos de tu selección<small>Up! te ayuda con precios y prendas.</small></p></div></div>
+      </section>}
+      {design.showPromises&&<div className="store-promises store-container"><div><span>01</span><p>{design.promise1Title}<small>{design.promise1Text}</small></p></div><div><span>02</span><p>{design.promise2Title}<small>{design.promise2Text}</small></p></div><div><span>03</span><p>{design.promise3Title}<small>{design.promise3Text}</small></p></div></div>}
       <section id="catalogo" className="store-catalog store-container" aria-labelledby="catalog-title" aria-busy={loading}>
         <div className="store-section-heading">
-          <div><p className="store-eyebrow">PIEZAS PARA HACERLAS TUYAS</p><h2 id="catalog-title" ref={catalogTitle} tabIndex={-1}>La selección Up!.</h2></div>
-          <p>Prendas con personalidad.<br/>Precios en pesos mexicanos.</p>
+          <div><p className="store-eyebrow">{design.catalogEyebrow}</p><h2 id="catalog-title" ref={catalogTitle} tabIndex={-1}>{design.catalogTitle}</h2></div>
+          <p>{design.catalogNote}</p>
         </div>
         <form className="store-catalog-toolbar" onSubmit={find}>
           <div className="store-search-field"><label htmlFor="store-search">Buscar en el catálogo</label><div><input id="store-search" type="search" maxLength={80} value={search} onChange={event=>setSearch(event.target.value)} placeholder="¿Qué estás buscando?"/><button type="submit" disabled={loading} aria-label="Buscar productos">↗</button></div></div>
@@ -199,29 +202,29 @@ export function DemoStorefront({base}:{base:string}){
         <div className="store-pagination"><span>Página {cursors.length}</span><div><button disabled={loading||cursors.length===1} onClick={()=>turnPage('previous')}>← Anterior</button><button disabled={loading||!page?.nextCursor} onClick={()=>turnPage('next')}>Siguiente →</button></div></div>
         <p className="store-catalog-note">Catálogo de Up!. Las consultas no reservan existencias ni generan pedidos.</p>
       </section>
-      <section id="colecciones" className="store-collections store-container" aria-labelledby="collections-title">
-        <div className="store-section-heading"><div><p className="store-eyebrow">EXPLORA A TU MANERA</p><h2 id="collections-title">Una categoría. Mil posibilidades.</h2></div><a href="#catalogo">Ver todo <span aria-hidden="true">↗</span></a></div>
+      {design.showCollections&&<section id="colecciones" className="store-collections store-container" aria-labelledby="collections-title">
+        <div className="store-section-heading"><div><p className="store-eyebrow">{design.collectionsEyebrow}</p><h2 id="collections-title">{design.collectionsTitle}</h2></div><a href="#catalogo">Ver todo <span aria-hidden="true">↗</span></a></div>
         <div className="store-collection-grid">
           {categories.slice(0,6).map((item,index)=><button type="button" key={item.id} className={'store-collection collection-'+index} onClick={()=>chooseCollection(item.id)}>
             <div><CollectionCover category={item} base={base}/></div><span><span>{item.name}</span><span aria-hidden="true">↗</span></span>
           </button>)}
           {!categories.length&&<a className="store-collection-placeholder" href="#catalogo">Explorar todos los artículos <span aria-hidden="true">↗</span></a>}
         </div>
-      </section>
-      <StorefrontAboutSection base={base} onAsk={()=>ask()}/>
-      <section id="atencion" className="store-attention store-container" aria-labelledby="attention-title">
-        <div><p className="store-eyebrow">UN POCO DE AYUDA, MUCHO ESTILO</p><h2 id="attention-title">¿Lo combinamos?</h2><p>Pregunta por una prenda, compara precios o calcula cuánto costaría tu selección. El asistente está para ayudarte.</p></div>
+      </section>}
+      {design.showAbout&&<StorefrontAboutSection base={base} content={siteContent} onAsk={()=>ask()}/>}
+      {design.showAttention&&<section id="atencion" className="store-attention store-container" aria-labelledby="attention-title">
+        <div><p className="store-eyebrow">UN POCO DE AYUDA, MUCHO ESTILO</p><h2 id="attention-title">{design.attentionTitle}</h2><p>{design.attentionText}</p></div>
         <div className="store-attention-actions"><button type="button" className="store-primary" onClick={()=>ask()} aria-controls="store-chat" aria-expanded={showChat}>Abrir asistente <span aria-hidden="true">↗</span></button><small>Asistente automatizado · Sin atención en vivo</small></div>
-      </section>
-      <section className="store-faq store-container" aria-labelledby="store-faq-title">
-        <div className="store-section-heading"><h2 id="store-faq-title">Antes de continuar.</h2><p>Respuestas para explorar con claridad.</p></div>
+      </section>}
+      {design.showFaq&&<section className="store-faq store-container" aria-labelledby="store-faq-title">
+        <div className="store-section-heading"><h2 id="store-faq-title">{design.faqTitle}</h2><p>Respuestas para explorar con claridad.</p></div>
         <details><summary>¿Cómo consulto un producto?</summary><p>Abre su ficha para ver la imagen, el precio y la referencia. Pulsa «Consultar este producto» para continuar con el asistente.</p></details>
         <details><summary>¿Puedo comprar desde esta página?</summary><p>En esta página puedes explorar el catálogo y consultar información de los artículos. La compra, el pago y la reserva de existencias no están habilitados.</p></details>
         <details><summary>¿Cómo elijo mi talla?</summary><p>Abre la ficha para ver las tallas de cada diseño. Las tallas publicadas describen cada diseño; solicita al equipo medidas adicionales si las necesitas. Las tallas no indican existencias.</p></details><details><summary>¿Qué horario tiene Up!?</summary><p>El sitio no publica un horario de atención. Solicita ayuda al equipo para confirmar cuándo puede atenderte.</p></details>
         <details><summary>¿Necesito una cuenta para consultar?</summary><p>Puedes usar el asistente sin iniciar sesión. Evita incluir contraseñas, información de pago y datos personales en tus mensajes.</p></details>
-      </section>
+      </section>}
     </main>
-    <footer className="store-footer"><div className="store-footer-endmark store-container" aria-hidden="true">up!</div><div className="store-container store-footer-main"><div><a className="store-footer-brand" href="/tienda"><UpLogo/></a><p>Viste más arriba.</p></div><nav aria-label="Enlaces al pie"><div><strong>EXPLORAR</strong><a href="#colecciones">Colecciones</a><a href="#catalogo">Catálogo</a><a href="#negocio">Nuestra esencia</a></div><div><strong>ESTAMOS AQUÍ</strong><a href="#atencion">Atención</a><a href="#store-faq-title">Preguntas frecuentes</a><a href="/erp">Acceso del personal ↗</a></div></nav></div><div className="store-container store-footer-bottom"><span>Up! · Moda en movimiento</span><a href="/store/credits.txt" target="_blank" rel="noreferrer">Fotografías y créditos ↗</a><span>México · MXN</span></div></footer>
+    <footer className="store-footer"><div className="store-footer-endmark store-container" aria-hidden="true">up!</div><div className="store-container store-footer-main"><div><a className="store-footer-brand" href="/tienda"><UpLogo/></a><p>{design.footerText}</p></div><nav aria-label="Enlaces al pie"><div><strong>EXPLORAR</strong>{design.showCollections&&<a href="#colecciones">Colecciones</a>}<a href="#catalogo">Catálogo</a>{design.showAbout&&<a href="#negocio">Nuestra esencia</a>}</div><div><strong>ESTAMOS AQUÍ</strong>{design.showAttention&&<a href="#atencion">Atención</a>}{design.showFaq&&<a href="#store-faq-title">Preguntas frecuentes</a>}<a href="/erp">Acceso del personal ↗</a></div></nav></div><div className="store-container store-footer-bottom"><span>Up! · Moda en movimiento</span><a href="/store/credits.txt" target="_blank" rel="noreferrer">Fotografías y créditos ↗</a><span>México · MXN</span></div></footer>
     {selectedProduct&&<ProductQuickView key={selectedProduct.id} product={selectedProduct} base={base} onClose={()=>setSelectedProduct(null)} onAsk={()=>ask(selectedProduct)}/>}
     <StoreChatWidget base={base} open={showChat} onClose={()=>setShowChat(false)} question={question}/>
     <button className="store-chat-launcher" onClick={()=>setShowChat(value=>!value)} aria-label={showChat?'Minimizar asistente de atención':'Abrir asistente de atención'} aria-expanded={showChat} aria-controls="store-chat"><BotIcon/><span>{showChat?'Minimizar':'Asistente Up!'}</span></button>

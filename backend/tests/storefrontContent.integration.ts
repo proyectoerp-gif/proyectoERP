@@ -39,3 +39,21 @@ it('publishes text and normalized photos atomically, keeps photos on text edits 
 });
 it('rejects competing drafts instead of overwriting a newer publication',async()=>{const responses=await Promise.all([patch(body()),patch({...body(),about:{...body().about,title:'Otro borrador'}})]);expect(responses.map(r=>r.status).sort()).toEqual([200,409]);expect(await getAuditEventModel().countDocuments()).toBe(1);});
 it('rolls back publication when its audit cannot be saved',async()=>{vi.spyOn(getAuditEventModel(),'create').mockRejectedValueOnce(new Error('audit unavailable'));expect((await patch({...body(),imageData:image})).status).toBe(500);expect(await getStorefrontContentModel().countDocuments()).toBe(0);});
+it('publishes validated design settings and preserves them when an older editor saves only the photo and text',async()=>{
+  const design={...defaultStorefrontContent.design,density:'comfortable',palette:'ocean',font:'modern',catalogTitle:'Artículos para la playa',showPromises:false};
+  const response=await patch({...body(),design});expect(response.status).toBe(200);
+  expect((await response.json()).data.design).toEqual(design);
+  expect((await (await fetch(base+'/storefront')).json()).data.design).toEqual(design);
+  expect((await (await patch(body(1))).json()).data.design).toEqual(design);
+  expect((await patch({...body(2),design:{...design,palette:'url(secret)'}})).status).toBe(400);
+  expect((await patch({...body(2),design:{...design,showPromises:'false'}})).status).toBe(400);
+  expect((await patch({...body(2),design:{...design,customHtml:'<script>bad</script>'}})).status).toBe(400);
+  expect((await patch({...body(2),design:{...design,catalogTitle:''}})).status).toBe(400);
+  expect((await patch({...body(),design})).status).toBe(409);
+});
+it('adds design defaults to existing publications without altering their text, image or revision',async()=>{
+  await getStorefrontContentModel().create({...demoScope,about:body().about,revision:8,imageVersion:randomUUID()});
+  const saved=(await (await fetch(base+'/storefront')).json()).data;
+  expect(saved.design).toEqual(defaultStorefrontContent.design);expect(saved.about).toEqual(body().about);expect(saved.revision).toBe(8);expect(saved.imageVersion).toBeTruthy();
+  expect(await getAuditEventModel().countDocuments()).toBe(0);
+});

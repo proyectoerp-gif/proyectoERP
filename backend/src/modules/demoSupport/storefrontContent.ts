@@ -2,7 +2,7 @@ import mongoose,{Schema} from 'mongoose';
 import {randomUUID} from 'node:crypto';
 import {Router} from 'express';
 import {z} from 'zod';
-import {defaultStorefrontContent,type StorefrontAbout} from './storefrontDefaults.js';
+import {defaultStorefrontContent,defaultStorefrontDesign,validateStorefrontDesign,type StorefrontDesign,type StorefrontAbout} from './storefrontDefaults.js';
 import {demoScope} from './knowledge.js';
 import {AppError} from '../../errors/AppError.js';
 import {authenticate} from '../../middleware/authenticate.js';
@@ -11,15 +11,15 @@ import {authorize} from '../../middleware/authorize.js';
 import {getAuditEventModel} from '../auditoria/models/AuditEvent.js';
 import {maxImageDataLength,normalizeProductImage} from '../productos/productImage.js';
 
-type ContentRow={companyId:string;branchId:string;about:StorefrontAbout;revision:number;imageVersion?:string;imageData?:string};
-const schema=new Schema<ContentRow>({companyId:{type:String,required:true},branchId:{type:String,required:true},about:{type:Schema.Types.Mixed,required:true},revision:{type:Number,required:true},imageVersion:String,imageData:{type:String,select:false,maxlength:maxImageDataLength}},{timestamps:true});
+type ContentRow={companyId:string;branchId:string;about:StorefrontAbout;design?:StorefrontDesign;revision:number;imageVersion?:string;imageData?:string};
+const schema=new Schema<ContentRow>({companyId:{type:String,required:true},branchId:{type:String,required:true},about:{type:Schema.Types.Mixed,required:true},design:{type:Schema.Types.Mixed},revision:{type:Number,required:true},imageVersion:String,imageData:{type:String,select:false,maxlength:maxImageDataLength}},{timestamps:true});
 schema.index({companyId:1,branchId:1},{unique:true});
 export const getStorefrontContentModel=()=>mongoose.models.StorefrontContent as mongoose.Model<ContentRow>??mongoose.model<ContentRow>('StorefrontContent',schema);
 const line=(max:number)=>z.string().trim().min(1).max(max);
 const aboutSchema=z.object({eyebrow:line(80),title:line(120),accent:z.string().trim().max(80),text:line(1500),secondaryText:z.string().trim().max(1500),imageAlt:line(200),imageCaption:z.string().trim().max(80),buttonText:line(60)}).strict();
-const inputSchema=z.object({expectedRevision:z.number().int().nonnegative(),about:aboutSchema,imageData:z.string().max(maxImageDataLength).nullable().optional()}).strict();
+const inputSchema=z.object({expectedRevision:z.number().int().nonnegative(),about:aboutSchema,design:z.unknown().transform((value,ctx)=>{try{return validateStorefrontDesign(value);}catch{ctx.addIssue({code:z.ZodIssueCode.custom,message:'Diseño inválido'});return z.NEVER;}}).optional(),imageData:z.string().max(maxImageDataLength).nullable().optional()}).strict();
 const failure=(statusCode:400|404|409,message:string)=>new AppError({code:statusCode===409?'CONFLICT':statusCode===404?'NOT_FOUND':'VALIDATION_ERROR',statusCode,message,friendlyMessage:message});
-function serialize(row:ContentRow|null){return row?{about:row.about,revision:row.revision,imageVersion:row.imageVersion??null}:structuredClone(defaultStorefrontContent);}
+function serialize(row:ContentRow|null){return row?{about:row.about,design:row.design??structuredClone(defaultStorefrontDesign),revision:row.revision,imageVersion:row.imageVersion??null}:structuredClone(defaultStorefrontContent);}
 export async function readStorefrontContent(){return serialize(await getStorefrontContentModel().findOne(demoScope).lean().exec());}
 export async function updateStorefrontContent(scope:{companyId:string;branchId:string;userId:string},raw:unknown){
   if(scope.companyId!==demoScope.companyId||scope.branchId!==demoScope.branchId)throw failure(404,'Sitio web no disponible para esta empresa.');
@@ -30,7 +30,7 @@ export async function updateStorefrontContent(scope:{companyId:string;branchId:s
   try{return await session.withTransaction(async()=>{
     const previous=await Model.findOne(demoScope).session(session).lean().exec();
     if((previous?.revision??0)!==input.expectedRevision)throw failure(409,'La sección cambió. Recarga antes de guardar tu borrador.');
-    const values={about:input.about,revision:input.expectedRevision+1,...(image?{imageData:image,imageVersion:randomUUID()}:{})};
+    const values={about:input.about,design:input.design??previous?.design??structuredClone(defaultStorefrontDesign),revision:input.expectedRevision+1,...(image?{imageData:image,imageVersion:randomUUID()}:{})};
     let row;
     if(previous){row=await Model.findOneAndUpdate({...demoScope,revision:input.expectedRevision},{$set:values,...(image===null?{$unset:{imageData:1,imageVersion:1}}:{})},{new:true,session}).lean().exec();if(!row)throw failure(409,'La sección cambió. Recarga antes de guardar.');}
     else{const [created]=await Model.create([{...demoScope,...values}],{session});row=created.toObject();}

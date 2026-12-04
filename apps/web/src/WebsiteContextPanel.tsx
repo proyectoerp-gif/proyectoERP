@@ -15,6 +15,6 @@ export function WebsiteContextPanel({base,token,canEdit=false}:{base?:string;tok
       <article><h3>Alcance de la atención web</h3><p>El asistente responde preguntas sobre productos y precios, suma artículos y compara precios del catálogo.</p><p>La página no procesa compras, pagos ni reservas. El asistente no consulta pedidos personales ni inventario por talla.</p></article>
     </div>
     <details className="website-context-unpublished"><summary>Información que el sitio no publica</summary><p>Horario y dirección, formas de pago, envíos y plazos, recogida en tienda, cambios, devoluciones, garantías y facturación. El asistente debe derivar estas preguntas al equipo en vez de asumir una política.</p></details>
-    {canEdit&&base&&token&&<details className="website-editor-disclosure"><summary>Cambiar foto y leyendas de la tienda</summary><Suspense fallback={<p role="status">Cargando editor…</p>}><StorefrontContentEditor base={base} token={token}/></Suspense></details>}
+    {canEdit&&base&&token&&<details className="website-editor-disclosure"><summary>Editar interfaz, fotos y textos de la tienda</summary><Suspense fallback={<p role="status">Cargando editor…</p>}><StorefrontContentEditor base={base} token={token}/></Suspense></details>}
   </section>;
 }
