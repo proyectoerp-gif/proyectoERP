@@ -13,3 +13,5 @@ El diseño compacto es el predeterminado, incluso para publicaciones anteriores:
 Los cambios se validan en el servidor, requieren permiso y ámbito de empresa/sucursal, generan auditoría y usan revisión para impedir sobrescribir otro borrador. Editores anteriores que envían solo foto y textos conservan los ajustes del diseño. No se admite HTML ni CSS arbitrario; las preguntas frecuentes operativas, los datos del catálogo y las funciones del ERP mantienen sus editores propios.
 
 Verificación: 199 pruebas de integración MongoDB local y 174 pruebas web; compilación y lint; navegador con cuenta local ficticia, publicación de título/paleta/tipografía/visibilidad y lectura desde la tienda, escritorio de 1440 px y móvil de 390 px.
+
+Seguimiento de seguridad del 4 de diciembre de 2026: el CI detectó avisos nuevos de Mongoose y DOMPurify. Se actualizó Mongoose a 8.24.10 (mínimo declarado ^8.24.10) y DOMPurify a 3.5.1. La auditoría de los tres workspaces quedó sin vulnerabilidades, y se repitieron compilación, 199 pruebas de integración local, 174 pruebas web y 9 pruebas de compatibilidad de dependencias.
